@@ -9,7 +9,12 @@ public class Main {
         while (true) { 
         System.out.print("$ ");
         String command2 = sc.nextLine();
-        System.out.println(command2 + ": command not found");
+        if(command2.equals("exit")){
+            break;
+        }
+        else{
+            System.out.println(command2 + ": command not found");
+            }
         }
     }
 }
