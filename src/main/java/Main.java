@@ -5,16 +5,15 @@ public class Main {
         System.out.print("$ ");
         Scanner sc = new Scanner(System.in);
         String command = sc.nextLine();
-        System.out.println(command + ": command not found");
+        if(command.startsWith("echo ")){
+            System.out.println(command + "\n");
+        }
         while (true) { 
         System.out.print("$ ");
         String command2 = sc.nextLine();
-        if(command2.equals("exit")){
-            break;
+        if(command2.startsWith("echo ")){
+            System.out.println(command2 + "\n");
         }
-        else{
-            System.out.println(command2 + ": command not found");
-            }
         }
     }
 }
