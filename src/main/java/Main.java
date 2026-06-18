@@ -36,6 +36,7 @@ public class Main {
                 System.out.println(currentDirectory);
             } else if (command.equals("cd")) {
                 File newDir = new File(commandArgs.trim());
+                // If the path is not absolute, resolve it relative to our tracked currentDirectory
                 if (!newDir.isAbsolute()) {
                     newDir = new File(currentDirectory, commandArgs.trim());
                 }
