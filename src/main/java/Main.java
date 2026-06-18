@@ -35,10 +35,22 @@ public class Main {
             } else if (command.equals("pwd")) {
                 System.out.println(currentDirectory);
             } else if (command.equals("cd")) {
-                File newDir = new File(commandArgs.trim());
+                String targetPath = commandArgs.trim();
+                if (targetPath.equals("~") || targetPath.startsWith("~/")) {
+                    String home = System.getenv("HOME");
+                    if (home == null) {
+                        home = System.getProperty("user.home");
+                    }
+                    if (targetPath.equals("~")) {
+                        targetPath = home;
+                    } else {
+                        targetPath = home + targetPath.substring(1);
+                    }
+                }
+                File newDir = new File(targetPath);
                 // If the path is not absolute, resolve it relative to our tracked currentDirectory
                 if (!newDir.isAbsolute()) {
-                    newDir = new File(currentDirectory, commandArgs.trim());
+                    newDir = new File(currentDirectory, targetPath);
                 }
                 if (newDir.exists() && newDir.isDirectory()) {
                     try {
