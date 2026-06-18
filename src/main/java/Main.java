@@ -82,6 +82,7 @@ public class Main {
                 if (exePath != null) {
                     try {
                         boolean isWindows = System.getProperty("os.name").toLowerCase().startsWith("windows");
+                        // Setup command list: Unix uses sh to customize argv[0], Windows runs directly
                         List<String> cmdList = new ArrayList<>();
                         if (isWindows) {
                             cmdList.add(exePath);
