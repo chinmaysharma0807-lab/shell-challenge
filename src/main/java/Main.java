@@ -5,7 +5,7 @@ import java.util.Scanner;
 import java.util.Set;
 
 public class Main {
-    private static final Set<String> BUILTINS = Set.of("echo", "exit", "type");
+    private static final Set<String> BUILTINS = Set.of("echo", "exit", "type", "pwd");
 
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
@@ -31,6 +31,8 @@ public class Main {
                 System.exit(exitCode);
             } else if (command.equals("echo")) {
                 System.out.println(commandArgs);
+            } else if (command.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
             } else if (command.equals("type")) {
                 String[] targets = commandArgs.trim().split("\\s+");
                 for (String target : targets) {
