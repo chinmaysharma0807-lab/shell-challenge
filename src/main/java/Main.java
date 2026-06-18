@@ -5,7 +5,8 @@ import java.util.Scanner;
 import java.util.Set;
 
 public class Main {
-    private static final Set<String> BUILTINS = Set.of("echo", "exit", "type", "pwd");
+    private static final Set<String> BUILTINS = Set.of("echo", "exit", "type", "pwd", "cd");
+    private static String currentDirectory = System.getProperty("user.dir");
 
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
@@ -32,7 +33,21 @@ public class Main {
             } else if (command.equals("echo")) {
                 System.out.println(commandArgs);
             } else if (command.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
+                System.out.println(currentDirectory);
+            } else if (command.equals("cd")) {
+                File newDir = new File(commandArgs.trim());
+                if (!newDir.isAbsolute()) {
+                    newDir = new File(currentDirectory, commandArgs.trim());
+                }
+                if (newDir.exists() && newDir.isDirectory()) {
+                    try {
+                        currentDirectory = newDir.getCanonicalPath();
+                    } catch (Exception e) {
+                        currentDirectory = newDir.getAbsolutePath();
+                    }
+                } else {
+                    System.out.println("cd: " + commandArgs.trim() + ": No such file or directory");
+                }
             } else if (command.equals("type")) {
                 String[] targets = commandArgs.trim().split("\\s+");
                 for (String target : targets) {
@@ -82,6 +97,7 @@ public class Main {
                             }
                         }
                         ProcessBuilder pb = new ProcessBuilder(cmdList);
+                        pb.directory(new File(currentDirectory));
                         pb.inheritIO();
                         Process process = pb.start();
                         process.waitFor();
