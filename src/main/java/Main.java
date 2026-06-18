@@ -1,4 +1,5 @@
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,8 +23,10 @@ public class Main {
             // Extract redirection
             String redirectOutFile = null;
             boolean hasRedirectOut = false;
+            boolean appendRedirectOut = false;
             String redirectErrFile = null;
             boolean hasRedirectErr = false;
+            boolean appendRedirectErr = false;
 
             List<String> finalArgs = new ArrayList<>();
             for (int i = 0; i < parsedArgs.size(); i++) {
@@ -32,12 +35,28 @@ public class Main {
                     if (i + 1 < parsedArgs.size()) {
                         redirectOutFile = parsedArgs.get(i + 1);
                         hasRedirectOut = true;
+                        appendRedirectOut = false;
+                        i++;
+                    }
+                } else if (arg.equals(">>") || arg.equals("1>>")) {
+                    if (i + 1 < parsedArgs.size()) {
+                        redirectOutFile = parsedArgs.get(i + 1);
+                        hasRedirectOut = true;
+                        appendRedirectOut = true;
                         i++;
                     }
                 } else if (arg.equals("2>")) {
                     if (i + 1 < parsedArgs.size()) {
                         redirectErrFile = parsedArgs.get(i + 1);
                         hasRedirectErr = true;
+                        appendRedirectErr = false;
+                        i++;
+                    }
+                } else if (arg.equals("2>>")) {
+                    if (i + 1 < parsedArgs.size()) {
+                        redirectErrFile = parsedArgs.get(i + 1);
+                        hasRedirectErr = true;
+                        appendRedirectErr = true;
                         i++;
                     }
                 } else {
@@ -65,7 +84,11 @@ public class Main {
                     if (parent != null && !parent.exists()) {
                         parent.mkdirs();
                     }
-                    fileOut = new PrintStream(file);
+                    if (appendRedirectOut) {
+                        fileOut = new PrintStream(new FileOutputStream(file, true));
+                    } else {
+                        fileOut = new PrintStream(file);
+                    }
                     System.setOut(fileOut);
                 } catch (Exception e) {
                     System.err.println("Failed to open output redirection file: " + e.getMessage());
@@ -80,7 +103,11 @@ public class Main {
                     if (parent != null && !parent.exists()) {
                         parent.mkdirs();
                     }
-                    fileErr = new PrintStream(file);
+                    if (appendRedirectErr) {
+                        fileErr = new PrintStream(new FileOutputStream(file, true));
+                    } else {
+                        fileErr = new PrintStream(file);
+                    }
                     System.setErr(fileErr);
                 } catch (Exception e) {
                     System.err.println("Failed to open error redirection file: " + e.getMessage());
@@ -172,7 +199,11 @@ public class Main {
                                 if (parent != null && !parent.exists()) {
                                     parent.mkdirs();
                                 }
-                                pb.redirectOutput(file);
+                                if (appendRedirectOut) {
+                                    pb.redirectOutput(ProcessBuilder.Redirect.appendTo(file));
+                                } else {
+                                    pb.redirectOutput(ProcessBuilder.Redirect.to(file));
+                                }
                             } else {
                                 pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                             }
@@ -184,7 +215,11 @@ public class Main {
                                 if (parent != null && !parent.exists()) {
                                     parent.mkdirs();
                                 }
-                                pb.redirectError(file);
+                                if (appendRedirectErr) {
+                                    pb.redirectError(ProcessBuilder.Redirect.appendTo(file));
+                                } else {
+                                    pb.redirectError(ProcessBuilder.Redirect.to(file));
+                                }
                             } else {
                                 pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                             }
