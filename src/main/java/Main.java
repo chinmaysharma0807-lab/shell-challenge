@@ -1,4 +1,6 @@
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
 
@@ -47,7 +49,29 @@ public class Main {
                     }
                 }
             } else {
-                System.out.println(command + ": command not found");
+                String exePath = getExecutablePath(command);
+                if (exePath != null) {
+                    try {
+                        List<String> cmdList = new ArrayList<>();
+                        cmdList.add(exePath);
+                        if (!commandArgs.isEmpty()) {
+                            String[] argsArray = commandArgs.trim().split("\\s+");
+                            for (String arg : argsArray) {
+                                if (!arg.isEmpty()) {
+                                    cmdList.add(arg);
+                                }
+                            }
+                        }
+                        ProcessBuilder pb = new ProcessBuilder(cmdList);
+                        pb.inheritIO();
+                        Process process = pb.start();
+                        process.waitFor();
+                    } catch (Exception e) {
+                        System.out.println(command + ": command not found");
+                    }
+                } else {
+                    System.out.println(command + ": command not found");
+                }
             }
         }
     }
