@@ -52,13 +52,30 @@ public class Main {
                 String exePath = getExecutablePath(command);
                 if (exePath != null) {
                     try {
+                        boolean isWindows = System.getProperty("os.name").toLowerCase().startsWith("windows");
                         List<String> cmdList = new ArrayList<>();
-                        cmdList.add(exePath);
-                        if (!commandArgs.isEmpty()) {
-                            String[] argsArray = commandArgs.trim().split("\\s+");
-                            for (String arg : argsArray) {
-                                if (!arg.isEmpty()) {
-                                    cmdList.add(arg);
+                        if (isWindows) {
+                            cmdList.add(exePath);
+                            if (!commandArgs.isEmpty()) {
+                                String[] argsArray = commandArgs.trim().split("\\s+");
+                                for (String arg : argsArray) {
+                                    if (!arg.isEmpty()) {
+                                        cmdList.add(arg);
+                                    }
+                                }
+                            }
+                        } else {
+                            cmdList.add("/bin/sh");
+                            cmdList.add("-c");
+                            cmdList.add("exec -a \"$0\" \"$@\"");
+                            cmdList.add(command);
+                            cmdList.add(exePath);
+                            if (!commandArgs.isEmpty()) {
+                                String[] argsArray = commandArgs.trim().split("\\s+");
+                                for (String arg : argsArray) {
+                                    if (!arg.isEmpty()) {
+                                        cmdList.add(arg);
+                                    }
                                 }
                             }
                         }
