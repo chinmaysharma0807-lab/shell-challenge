@@ -123,6 +123,7 @@ public class Main {
                     inSingleQuote = false;
                     inWord = true;
                 } else {
+                    // Treat every character literally inside single quotes, including backslashes
                     currentArg.append(c);
                 }
             } else if (inDoubleQuote) {
