@@ -98,11 +98,30 @@ public class Main {
         if (pathEnv == null) {
             return null;
         }
+        
+        boolean isWindows = System.getProperty("os.name").toLowerCase().startsWith("windows");
+        String[] extensions = new String[]{""};
+        if (isWindows) {
+            String pathExt = System.getenv("PATHEXT");
+            if (pathExt != null) {
+                String[] extParts = pathExt.split(";");
+                extensions = new String[extParts.length + 1];
+                extensions[0] = ""; // Try exact name first
+                for (int i = 0; i < extParts.length; i++) {
+                    extensions[i + 1] = extParts[i].toLowerCase();
+                }
+            } else {
+                extensions = new String[]{"", ".exe", ".bat", ".cmd", ".com"};
+            }
+        }
+
         String[] dirs = pathEnv.split(File.pathSeparator);
         for (String dir : dirs) {
-            File file = new File(dir, command);
-            if (file.isFile() && file.canExecute()) {
-                return file.getAbsolutePath();
+            for (String ext : extensions) {
+                File file = new File(dir, command + ext);
+                if (file.isFile() && file.canExecute()) {
+                    return file.getAbsolutePath();
+                }
             }
         }
         return null;
