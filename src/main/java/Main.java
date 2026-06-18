@@ -13,29 +13,29 @@ public class Main {
         while (true) {
             System.out.print("$ ");
             String input = scanner.nextLine();
-            if (input.trim().isEmpty()) {
+            List<String> parsedArgs = parseCommandLine(input);
+            if (parsedArgs.isEmpty()) {
                 continue;
             }
-            String[] parts = input.trim().split(" ", 2);
-            String command = parts[0];
-            String commandArgs = parts.length > 1 ? parts[1] : "";
+            String command = parsedArgs.get(0);
+            List<String> commandArgs = parsedArgs.subList(1, parsedArgs.size());
 
             if (command.equals("exit")) {
                 int exitCode = 0;
                 if (!commandArgs.isEmpty()) {
                     try {
-                        exitCode = Integer.parseInt(commandArgs.trim());
+                        exitCode = Integer.parseInt(commandArgs.get(0));
                     } catch (NumberFormatException e) {
                         // ignore or default to 0
                     }
                 }
                 System.exit(exitCode);
             } else if (command.equals("echo")) {
-                System.out.println(commandArgs);
+                System.out.println(String.join(" ", commandArgs));
             } else if (command.equals("pwd")) {
                 System.out.println(currentDirectory);
             } else if (command.equals("cd")) {
-                String targetPath = commandArgs.trim();
+                String targetPath = commandArgs.isEmpty() ? "~" : commandArgs.get(0);
                 if (targetPath.equals("~") || targetPath.startsWith("~/")) {
                     String home = System.getenv("HOME");
                     if (home == null) {
@@ -59,11 +59,10 @@ public class Main {
                         currentDirectory = newDir.getAbsolutePath();
                     }
                 } else {
-                    System.out.println("cd: " + commandArgs.trim() + ": No such file or directory");
+                    System.out.println("cd: " + (commandArgs.isEmpty() ? "~" : commandArgs.get(0)) + ": No such file or directory");
                 }
             } else if (command.equals("type")) {
-                String[] targets = commandArgs.trim().split("\\s+");
-                for (String target : targets) {
+                for (String target : commandArgs) {
                     if (target.isEmpty()) {
                         continue;
                     }
@@ -86,28 +85,14 @@ public class Main {
                         List<String> cmdList = new ArrayList<>();
                         if (isWindows) {
                             cmdList.add(exePath);
-                            if (!commandArgs.isEmpty()) {
-                                String[] argsArray = commandArgs.trim().split("\\s+");
-                                for (String arg : argsArray) {
-                                    if (!arg.isEmpty()) {
-                                        cmdList.add(arg);
-                                    }
-                                }
-                            }
+                            cmdList.addAll(commandArgs);
                         } else {
                             cmdList.add("/bin/sh");
                             cmdList.add("-c");
                             cmdList.add("exec -a \"$0\" \"$@\"");
                             cmdList.add(command);
                             cmdList.add(exePath);
-                            if (!commandArgs.isEmpty()) {
-                                String[] argsArray = commandArgs.trim().split("\\s+");
-                                for (String arg : argsArray) {
-                                    if (!arg.isEmpty()) {
-                                        cmdList.add(arg);
-                                    }
-                                }
-                            }
+                            cmdList.addAll(commandArgs);
                         }
                         ProcessBuilder pb = new ProcessBuilder(cmdList);
                         pb.directory(new File(currentDirectory));
@@ -122,6 +107,43 @@ public class Main {
                 }
             }
         }
+    }
+
+    private static List<String> parseCommandLine(String input) {
+        List<String> args = new ArrayList<>();
+        StringBuilder currentArg = new StringBuilder();
+        boolean inSingleQuote = false;
+        boolean inWord = false;
+
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+            if (inSingleQuote) {
+                if (c == '\'') {
+                    inSingleQuote = false;
+                    inWord = true;
+                } else {
+                    currentArg.append(c);
+                }
+            } else {
+                if (c == '\'') {
+                    inSingleQuote = true;
+                    inWord = true;
+                } else if (c == ' ' || c == '\t') {
+                    if (inWord) {
+                        args.add(currentArg.toString());
+                        currentArg.setLength(0);
+                        inWord = false;
+                    }
+                } else {
+                    currentArg.append(c);
+                    inWord = true;
+                }
+            }
+        }
+        if (inWord) {
+            args.add(currentArg.toString());
+        }
+        return args;
     }
 
     private static String getExecutablePath(String command) {
