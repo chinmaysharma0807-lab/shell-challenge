@@ -1,16 +1,47 @@
 import java.util.Scanner;
+import java.util.Set;
+
 public class Main {
+    private static final Set<String> BUILTINS = Set.of("echo", "exit", "type");
+
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
         while (true) {
             System.out.print("$ ");
             String input = scanner.nextLine();
-            if (input.equals("exit")) {
-                break;
-            } else if (input.startsWith("echo ")) {
-                System.out.println(input.substring(5));
+            if (input.trim().isEmpty()) {
+                continue;
+            }
+            String[] parts = input.trim().split(" ", 2);
+            String command = parts[0];
+            String commandArgs = parts.length > 1 ? parts[1] : "";
+
+            if (command.equals("exit")) {
+                int exitCode = 0;
+                if (!commandArgs.isEmpty()) {
+                    try {
+                        exitCode = Integer.parseInt(commandArgs.trim());
+                    } catch (NumberFormatException e) {
+                        // ignore or default to 0
+                    }
+                }
+                System.exit(exitCode);
+            } else if (command.equals("echo")) {
+                System.out.println(commandArgs);
+            } else if (command.equals("type")) {
+                String[] targets = commandArgs.trim().split("\\s+");
+                for (String target : targets) {
+                    if (target.isEmpty()) {
+                        continue;
+                    }
+                    if (BUILTINS.contains(target)) {
+                        System.out.println(target + " is a shell builtin");
+                    } else {
+                        System.out.println(target + ": not found");
+                    }
+                }
             } else {
-                System.out.println(input + ": command not found");
+                System.out.println(command + ": command not found");
             }
         }
     }
