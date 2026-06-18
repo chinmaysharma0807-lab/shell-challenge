@@ -130,6 +130,18 @@ public class Main {
                 if (c == '"') {
                     inDoubleQuote = false;
                     inWord = true;
+                } else if (c == '\\') {
+                    if (i + 1 < input.length()) {
+                        char next = input.charAt(i + 1);
+                        if (next == '"' || next == '\\' || next == '$' || next == '`' || next == '\n') {
+                            currentArg.append(next);
+                            i++;
+                        } else {
+                            currentArg.append(c);
+                        }
+                    } else {
+                        currentArg.append(c);
+                    }
                 } else {
                     currentArg.append(c);
                 }
