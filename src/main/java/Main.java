@@ -7,7 +7,7 @@ import java.util.Scanner;
 import java.util.Set;
 
 public class Main {
-    private static final Set<String> BUILTINS = Set.of("echo", "exit", "type", "pwd", "cd");
+    private static final Set<String> BUILTINS = Set.of("echo", "exit", "type", "pwd", "cd", "jobs");
     private static String currentDirectory = System.getProperty("user.dir");
 
     public static void main(String[] args) throws Exception {
@@ -172,6 +172,8 @@ public class Main {
                             }
                         }
                     }
+                } else if (command.equals("jobs")) {
+                    // Empty implementation: no output, return to prompt
                 } else {
                     String exePath = getExecutablePath(command);
                     if (exePath != null) {
