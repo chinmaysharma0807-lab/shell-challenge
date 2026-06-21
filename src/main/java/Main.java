@@ -40,6 +40,7 @@ public class Main {
                 .terminal(terminal)
                 .parser(parser)
                 .completer(completer)
+                .option(LineReader.Option.LIST_AMBIGUOUS, false)
                 .build();
 
         while (true) {
@@ -268,11 +269,7 @@ public class Main {
                                 pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                             }
 
-                             if (isBackground) {
-                                 // Background process should not inherit stdin to prevent it from consuming shell's input
-                             } else {
-                                 pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
-                             }
+                             pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
                              
                              Process process = pb.start();
                              if (isBackground) {
