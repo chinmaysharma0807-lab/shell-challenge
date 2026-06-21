@@ -40,7 +40,7 @@ public class Main {
                 .terminal(terminal)
                 .parser(parser)
                 .completer(completer)
-                .option(LineReader.Option.LIST_AMBIGUOUS, false)
+                .option(LineReader.Option.AUTO_LIST, false)
                 .build();
 
         while (true) {
