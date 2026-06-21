@@ -404,6 +404,25 @@ public class Main {
     }
 
     static class MyCompleter implements Completer {
+        private String getLongestCommonPrefix(java.util.Collection<String> strs) {
+            if (strs == null || strs.isEmpty()) {
+                return "";
+            }
+            String prefix = null;
+            for (String s : strs) {
+                if (prefix == null) {
+                    prefix = s;
+                } else {
+                    int j = 0;
+                    while (j < prefix.length() && j < s.length() && prefix.charAt(j) == s.charAt(j)) {
+                        j++;
+                    }
+                    prefix = prefix.substring(0, j);
+                }
+            }
+            return prefix;
+        }
+
         @Override
         public void complete(LineReader reader, ParsedLine line, List<Candidate> candidates) {
             String word = line.word();
@@ -464,6 +483,14 @@ public class Main {
                     }
                 }
                 
+                if (matches.size() > 1) {
+                    String longestCommonPrefix = getLongestCommonPrefix(matches);
+                    if (word.equals(longestCommonPrefix)) {
+                        System.out.print("\u0007");
+                        System.out.flush();
+                    }
+                }
+
                 for (String match : matches) {
                     candidates.add(new Candidate(match));
                 }
