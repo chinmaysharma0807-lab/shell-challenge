@@ -3,18 +3,53 @@ import java.io.FileOutputStream;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Scanner;
 import java.util.Set;
+import org.jline.reader.Candidate;
+import org.jline.reader.Completer;
+import org.jline.reader.LineReader;
+import org.jline.reader.LineReaderBuilder;
+import org.jline.reader.ParsedLine;
+import org.jline.reader.impl.DefaultParser;
+import org.jline.terminal.Terminal;
+import org.jline.terminal.TerminalBuilder;
 
 public class Main {
     private static final Set<String> BUILTINS = Set.of("echo", "exit", "type", "pwd", "cd", "jobs");
     private static String currentDirectory = System.getProperty("user.dir");
 
     public static void main(String[] args) throws Exception {
-        Scanner scanner = new Scanner(System.in);
+        Terminal terminal;
+        try {
+            terminal = TerminalBuilder.builder().system(true).build();
+        } catch (Exception e) {
+            try {
+                terminal = TerminalBuilder.builder().dumb(true).build();
+            } catch (Exception ex) {
+                throw new RuntimeException(ex);
+            }
+        }
+
+        DefaultParser parser = new DefaultParser();
+        parser.setEscapeChars(new char[0]);
+        parser.setQuoteChars(new char[0]);
+
+        Completer completer = new MyCompleter();
+
+        LineReader reader = LineReaderBuilder.builder()
+                .terminal(terminal)
+                .parser(parser)
+                .completer(completer)
+                .build();
+
         while (true) {
-            System.out.print("$ ");
-            String input = scanner.nextLine();
+            String input;
+            try {
+                input = reader.readLine("$ ");
+            } catch (org.jline.reader.UserInterruptException e) {
+                continue;
+            } catch (org.jline.reader.EndOfFileException e) {
+                break;
+            }
             List<String> parsedArgs = parseCommandLine(input);
             if (parsedArgs.isEmpty()) {
                 continue;
@@ -352,5 +387,19 @@ public class Main {
             }
         }
         return null;
+    }
+
+    static class MyCompleter implements Completer {
+        @Override
+        public void complete(LineReader reader, ParsedLine line, List<Candidate> candidates) {
+            String word = line.word();
+            if (line.wordIndex() == 0) {
+                for (String builtin : BUILTINS) {
+                    if (builtin.startsWith(word)) {
+                        candidates.add(new Candidate(builtin));
+                    }
+                }
+            }
+        }
     }
 }
