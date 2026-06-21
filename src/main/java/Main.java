@@ -41,6 +41,7 @@ public class Main {
                 .parser(parser)
                 .completer(completer)
                 .option(LineReader.Option.AUTO_LIST, false)
+                .option(LineReader.Option.AUTO_MENU, false)
                 .build();
 
         while (true) {
