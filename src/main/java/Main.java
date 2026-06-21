@@ -16,6 +16,7 @@ import org.jline.terminal.TerminalBuilder;
 public class Main {
     private static final Set<String> BUILTINS = Set.of("echo", "exit", "type", "pwd", "cd", "jobs");
     private static String currentDirectory = System.getProperty("user.dir");
+    private static int nextJobId = 1;
 
     public static void main(String[] args) throws Exception {
         Terminal terminal;
@@ -97,6 +98,12 @@ public class Main {
                 } else {
                     finalArgs.add(arg);
                 }
+            }
+
+            boolean isBackground = false;
+            if (!finalArgs.isEmpty() && finalArgs.get(finalArgs.size() - 1).equals("&")) {
+                isBackground = true;
+                finalArgs.remove(finalArgs.size() - 1);
             }
 
             if (finalArgs.isEmpty()) {
@@ -261,10 +268,19 @@ public class Main {
                                 pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                             }
 
-                            pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
-                            
-                            Process process = pb.start();
-                            process.waitFor();
+                             if (isBackground) {
+                                 // Background process should not inherit stdin to prevent it from consuming shell's input
+                             } else {
+                                 pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                             }
+                             
+                             Process process = pb.start();
+                             if (isBackground) {
+                                 int jobId = nextJobId++;
+                                 System.out.println("[" + jobId + "] " + process.pid());
+                             } else {
+                                 process.waitFor();
+                             }
                         } catch (Exception e) {
                             System.out.println(command + ": command not found");
                         }
@@ -394,10 +410,64 @@ public class Main {
         public void complete(LineReader reader, ParsedLine line, List<Candidate> candidates) {
             String word = line.word();
             if (line.wordIndex() == 0) {
+                java.util.Set<String> matches = new java.util.TreeSet<>();
+                
+                // 1. Match builtins
                 for (String builtin : BUILTINS) {
                     if (builtin.startsWith(word)) {
-                        candidates.add(new Candidate(builtin));
+                        matches.add(builtin);
                     }
+                }
+                
+                // 2. Match executables in PATH
+                String pathEnv = System.getenv("PATH");
+                if (pathEnv != null) {
+                    boolean isWindows = System.getProperty("os.name").toLowerCase().startsWith("windows");
+                    String[] extensions = new String[]{""};
+                    if (isWindows) {
+                        String pathExt = System.getenv("PATHEXT");
+                        if (pathExt != null) {
+                            String[] extParts = pathExt.split(";");
+                            extensions = new String[extParts.length + 1];
+                            extensions[0] = "";
+                            for (int i = 0; i < extParts.length; i++) {
+                                extensions[i + 1] = extParts[i].toLowerCase();
+                            }
+                        } else {
+                            extensions = new String[]{"", ".exe", ".bat", ".cmd", ".com"};
+                        }
+                    }
+
+                    String[] dirs = pathEnv.split(File.pathSeparator);
+                    for (String dir : dirs) {
+                        File dirFile = new File(dir);
+                        if (dirFile.exists() && dirFile.isDirectory()) {
+                            File[] files = dirFile.listFiles();
+                            if (files != null) {
+                                for (File f : files) {
+                                    if (f.isFile() && f.canExecute()) {
+                                        String name = f.getName();
+                                        if (isWindows) {
+                                            for (String ext : extensions) {
+                                                if (!ext.isEmpty() && name.toLowerCase().endsWith(ext)) {
+                                                    name = name.substring(0, name.length() - ext.length());
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                        
+                                        if (name.startsWith(word)) {
+                                            matches.add(name);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                for (String match : matches) {
+                    candidates.add(new Candidate(match));
                 }
             }
         }
