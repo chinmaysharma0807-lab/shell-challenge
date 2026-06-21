@@ -404,6 +404,9 @@ public class Main {
     }
 
     static class MyCompleter implements Completer {
+        private String lastWord = "";
+        private int tabCount = 0;
+
         private String getLongestCommonPrefix(java.util.Collection<String> strs) {
             if (strs == null || strs.isEmpty()) {
                 return "";
@@ -486,11 +489,27 @@ public class Main {
                 if (matches.size() > 1) {
                     String longestCommonPrefix = getLongestCommonPrefix(matches);
                     if (word.equals(longestCommonPrefix)) {
-                        System.out.print("\u0007");
-                        System.out.flush();
+                        if (!word.equals(lastWord)) {
+                            lastWord = word;
+                            tabCount = 1;
+                        } else {
+                            tabCount++;
+                        }
+
+                        if (tabCount == 1) {
+                            System.out.print("\u0007");
+                            System.out.flush();
+                        } else if (tabCount >= 2) {
+                            String message = String.join("  ", matches);
+                            reader.printAbove(message);
+                            tabCount = 0;
+                            lastWord = "";
+                        }
+                        return; // Do not add candidates so JLine doesn't display them itself
                     }
                 }
 
+                // If progress can be made or there's a unique match, add them
                 for (String match : matches) {
                     candidates.add(new Candidate(match));
                 }
